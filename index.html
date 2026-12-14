@@ -59,7 +59,7 @@ small.dim{color:var(--muted)}
 </head>
 <body>
 <header>
- <h1>Balance Hídrico FT 2627 <span class="pill">v71 · nube · aspersión</span></h1>
+ <h1>Balance Hídrico FT 2627 <span class="pill">v72 · nube · aspersión</span></h1>
  <div class="sub">Motor automatizado: Kc por cultivo × semanas desde siembra · ETo histórica por fecha · umbrales de riego. Prototipo sobre siembra real 26/27.</div>
  <div id="connbadge" class="mono" style="font-size:12px;margin-top:4px">● iniciando…</div>
   <div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -225,6 +225,14 @@ small.dim{color:var(--muted)}
  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
   <button id="rreport" style="padding:6px 12px;border:1px solid var(--olive);background:var(--olive);color:#fff;border-radius:6px;cursor:pointer;font-weight:600">🖨 Reporte</button>
  </div>
+ <div style="border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-bottom:12px;background:#faf8f3">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><b style="font-size:14px">Comentarios del programa</b><span style="font-size:11px;color:var(--muted)">generales y libres (ej: "programa del 14-dic: …")</span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 10px">
+   <div class="ctl" style="flex:1;min-width:240px"><input id="rcomtxt" placeholder="escribí un comentario del programa…" style="width:100%"></div>
+   <button id="rcomadd" style="padding:8px 16px;background:var(--olive);color:#fff;border:none;border-radius:7px;font-family:'Geist';font-weight:600;cursor:pointer">+ Agregar</button>
+  </div>
+  <div id="rcomlist"></div>
+ </div>
  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h3 style="margin:0">Programas cargados <span id="rcount" class="pill"></span></h3>
   <button id="rsortbtn" style="padding:5px 12px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;font-family:'Geist'">↓ Semana reciente 1°</button>
   <button id="rmanbtn" style="padding:5px 12px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;font-family:'Geist'">☰ Manual</button>
@@ -270,7 +278,7 @@ async function loadRiegos(){
        desde+=paso;
        if(desde>60000) break;        // tope de seguridad
      }
-     RIEGOS=all.map(r=>({id:r.id,lote:r.lote,wk:r.wk,equipo:r.equipo,pct:r.pct,mm:r.mm,cumpl:r.cumpl||0,autor:r.autor,orden:r.orden,creado:r.created_at,cancelado:r.cancelado||false}));
+     RIEGOS=all.map(r=>({id:r.id,lote:r.lote,wk:r.wk,equipo:r.equipo,pct:r.pct,mm:r.mm,cumpl:r.cumpl||0,autor:r.autor,orden:r.orden,creado:r.created_at,cancelado:r.cancelado||false,motivo:r.motivo||''}));
    }catch(e){console.error(e);}
    RIEGOS.sort((a,b)=>((a.orden??1e15)-(b.orden??1e15))||0);
  }else{ try{RIEGOS=JSON.parse(localStorage.getItem('ft_riegos_2627')||'[]');}catch(e){RIEGOS=[];} }
@@ -898,9 +906,11 @@ function drawCarga(){
    document.getElementById('rpendbtn').addEventListener('click',()=>{RPEND=!RPEND;renderRiegos();});
    document.getElementById('rgroupbtn').addEventListener('click',ordenarRiego);
    document.getElementById('rfeq').addEventListener('change',renderRiegos);
+   document.getElementById('rcomadd').addEventListener('click',addComentario);
+   document.getElementById('rcomtxt').addEventListener('keydown',e=>{if(e.key==='Enter')addComentario();});
    rl.dataset.init=1;
  }
- cargaSync();renderRiegos();
+ cargaSync();renderRiegos();renderComentarios();loadComentarios().then(renderComentarios);
 }
 function cargaSync(){ // al elegir lote, sugiere equipo
  const lote=document.getElementById('rlote').value;
@@ -985,7 +995,7 @@ function renderRiegos(){
    const opts=[10,20,30,40,50,60,70,80,90,100].map(p=>`<option value="${p}"${p==r.pct?' selected':''}>${p}%</option>`).join('');
    const dh=manual?`<td class="draghandle" style="cursor:grab;color:var(--muted);text-align:center;white-space:nowrap">⠿ <button onclick="moveRiego(${idx},-1)" title="Subir" style="border:none;background:none;cursor:pointer;font-size:14px;color:var(--olive)">▲</button><button onclick="moveRiego(${idx},1)" title="Bajar" style="border:none;background:none;cursor:pointer;font-size:14px;color:var(--olive)">▼</button></td>`:'';
    const wkopts=TL.map((d,w)=>`<option value="${w}"${w==r.wk?' selected':''}>S${w+1} · ${fmtDate(d)}</option>`).join('');
-   h+=`<tr ${manual?`draggable="true" data-idx="${idx}"`:''} class="dragrow" style="background:${canc?'#fce9e9':''}">${dh}<td class="lote" style="${canc?'text-decoration:line-through;color:#a05252':''}">${r.lote}${canc?' <span style="text-decoration:none;display:inline-block;font-size:9px;font-weight:700;color:#fff;background:#c0503f;border-radius:4px;padding:1px 5px;vertical-align:middle">CANCELADO</span>':''}</td><td><select onchange="updateWk(${idx},this.value)" style="padding:3px;border:1px solid var(--line);border-radius:6px;font-size:12px" class="mono">${wkopts}</select></td><td>${r.equipo}</td>`+
+   h+=`<tr ${manual?`draggable="true" data-idx="${idx}"`:''} class="dragrow" style="background:${canc?'#fce9e9':''}">${dh}<td class="lote" style="${canc?'text-decoration:line-through;color:#a05252':''}">${r.lote}${canc?' <span style="text-decoration:none;display:inline-block;font-size:9px;font-weight:700;color:#fff;background:#c0503f;border-radius:4px;padding:1px 5px;vertical-align:middle">CANCELADO</span>'+(r.motivo?' <span style="font-size:10px;font-style:italic;color:#a05252;text-decoration:none">'+r.motivo.replace(/</g,'&lt;')+'</span>':''):''}</td><td><select onchange="updateWk(${idx},this.value)" style="padding:3px;border:1px solid var(--line);border-radius:6px;font-size:12px" class="mono">${wkopts}</select></td><td>${r.equipo}</td>`+
       `<td><select onchange="updatePct(${idx},this.value)" style="padding:3px;border:1px solid var(--line);border-radius:6px" class="mono">${opts}</select></td>`+
       `<td class="mono">${r.mm}</td>`+
       `<td class="mono" title="largo ${(DATA.largos&&DATA.largos[r.lote])||'?'} m ÷ avance ${( (DATA.avanceK||2.25)*r.pct )} m/h">${(()=>{const hh=horasDe(r.equipo,r.lote,r.pct);return hh!=null?hh.toFixed(1)+' h':'—';})()}</td>`+
@@ -1034,7 +1044,34 @@ async function ordenarRiego(){
  await persistOrden();renderRiegos();
 }
 window.ordenarRiego=ordenarRiego;
-async function toggleCancel(i){const r=RIEGOS[i];if(!r)return;r.cancelado=!r.cancelado;if(ONLINE&&r.id){try{await supa.from('riegos').update({cancelado:r.cancelado}).eq('id',r.id);}catch(e){}}else saveLocal();renderRiegos();renderMotor();}
+let COMENTS=[];
+function saveComLocal(){try{localStorage.setItem('ft_coments_2627',JSON.stringify(COMENTS));}catch(e){}}
+async function loadComentarios(){
+ if(ONLINE){try{const {data}=await supa.from('riego_comentarios').select('*').order('created_at',{ascending:false});COMENTS=data||[];}catch(e){COMENTS=[];}}
+ else{try{COMENTS=JSON.parse(localStorage.getItem('ft_coments_2627')||'[]');}catch(e){COMENTS=[];}}}
+async function addComentario(){
+ const inp=document.getElementById('rcomtxt');if(!inp)return;const txt=(inp.value||'').trim();if(!txt)return;
+ const autor=(document.getElementById('rautor').value||'').trim()||null;
+ if(ONLINE){try{const {data,error}=await supa.from('riego_comentarios').insert({texto:txt,autor}).select();if(!error&&data){COMENTS.unshift(data[0]);}else{alert('No se pudo guardar: '+(error?.message||''));return;}}catch(e){alert('Error de conexión');return;}}
+ else{COMENTS.unshift({id:'loc'+Date.now(),texto:txt,autor,created_at:new Date().toISOString()});saveComLocal();}
+ inp.value='';renderComentarios();}
+async function delComentario(id){
+ if(!confirm('¿Borrar este comentario?'))return;
+ if(ONLINE){try{await supa.from('riego_comentarios').delete().eq('id',id);}catch(e){}}
+ COMENTS=COMENTS.filter(c=>String(c.id)!==String(id));if(!ONLINE)saveComLocal();renderComentarios();}
+window.delComentario=delComentario;
+function renderComentarios(){
+ const el=document.getElementById('rcomlist');if(!el)return;
+ const esc=s=>(s||'').replace(/</g,'&lt;');
+ if(!COMENTS.length){el.innerHTML='<div style="color:var(--muted);font-size:13px;padding:4px 0">Todavía no hay comentarios.</div>';return;}
+ const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+ el.innerHTML=COMENTS.map(c=>{const d=c.created_at?new Date(c.created_at):null;const fecha=d?('0'+d.getDate()).slice(-2)+'-'+M[d.getMonth()]:'';
+   return `<div style="display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)"><div style="flex:1"><div style="font-size:14px;white-space:pre-wrap">${esc(c.texto)}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${esc(c.autor)||'—'} · ${fecha}</div></div><button onclick="delComentario('${c.id}')" title="Borrar comentario" style="border:none;background:none;color:var(--rojo);cursor:pointer;font-size:15px">×</button></div>`;}).join('');}
+async function toggleCancel(i){const r=RIEGOS[i];if(!r)return;
+ if(!r.cancelado){const m=prompt('Motivo de la cancelación (pocas palabras, ej: lluvia):',r.motivo||'');if(m===null)return;r.cancelado=true;r.motivo=(m||'').trim();}
+ else{r.cancelado=false;r.motivo='';}
+ if(ONLINE&&r.id){try{await supa.from('riegos').update({cancelado:r.cancelado,motivo:r.motivo}).eq('id',r.id);}catch(e){}}else saveLocal();
+ renderRiegos();renderMotor();}
 window.toggleCancel=toggleCancel;
 async function delRiego(i){await delRiegoRow(RIEGOS[i]);renderRiegos();renderMotor();}
 function drawArq(){document.getElementById('arqbody').innerHTML=`
@@ -1054,10 +1091,13 @@ function drawArq(){document.getElementById('arqbody').innerHTML=`
  document.getElementById('modeReal').addEventListener('click',()=>setMode(false));
  document.getElementById('modeSim').addEventListener('click',()=>setMode(true));
  await loadRiegos();
+ await loadComentarios();
  renderMotor();
  if(ONLINE){
    try{ supa.channel('riegos-live').on('postgres_changes',{event:'*',schema:'public',table:'riegos'},async()=>{
      await loadRiegos(); refreshAll();
+   }).on('postgres_changes',{event:'*',schema:'public',table:'riego_comentarios'},async()=>{
+     await loadComentarios(); renderComentarios();
    }).subscribe(); }catch(e){}
    try{ supa.channel('sim-live').on('postgres_changes',{event:'*',schema:'public',table:'sim_pasadas'},async()=>{
      if(SIMMODE){await loadPasadas();renderSimGrid();}
