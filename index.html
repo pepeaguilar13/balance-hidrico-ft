@@ -59,7 +59,7 @@ small.dim{color:var(--muted)}
 </head>
 <body>
 <header>
- <h1>Balance Hídrico FT 2627 <span class="pill">v72 · nube · aspersión</span></h1>
+ <h1>Balance Hídrico FT 2627 <span class="pill">v73 · nube · aspersión</span></h1>
  <div class="sub">Motor automatizado: Kc por cultivo × semanas desde siembra · ETo histórica por fecha · umbrales de riego. Prototipo sobre siembra real 26/27.</div>
  <div id="connbadge" class="mono" style="font-size:12px;margin-top:4px">● iniciando…</div>
   <div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -286,7 +286,7 @@ async function loadRiegos(){
 async function addRiegoRow(o){
  o.orden=(RIEGOS.reduce((m,r)=>Math.max(m,r.orden??0),0))+1;
  if(ONLINE){ try{const {data,error}=await supa.from('riegos').insert(o).select();
-   if(!error&&data){RIEGOS.push(data[0]);} else {alert('No se pudo guardar en la nube: '+(error?.message||''));} }catch(e){alert('Error de conexión');} }
+   if(!error&&data){const x=data[0];if(x&&x.creado===undefined)x.creado=x.created_at;RIEGOS.push(x);} else {alert('No se pudo guardar en la nube: '+(error?.message||''));} }catch(e){alert('Error de conexión');} }
  else{ RIEGOS.push(o); saveLocal(); }
 }
 async function delRiegoRow(r){
@@ -314,12 +314,12 @@ function kcAt(l,semCultivo){const c=kcCurve(l);const i=Math.max(0,Math.min(c.len
 
 // ISO week
 function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const ys=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil((((t-ys)/86400000)+1)/7);}
-function etoWeek(woy,base){const e=DATA.eto[String(woy)];if(!e)return 4;return base==='p65'?e.p65:e.prom;}
+function etoWeek(woy,base){let w=woy;if(w>52)w=52;if(w<1)w=1;const e=DATA.eto[String(w)];if(!e)return 4;return base==='p65'?e.p65:e.prom;}
 function umbral(cult){return (['Garbanzo','Colza','Cartamo','Cártamo','Camelina','Girasol','Sesamo','Poroto mung','Poroto black eye'].includes(cult))?{v:90,a:40}:{v:120,a:90};}
 function color(mm,cult){if(mm==null)return 'v-pre';const u=umbral(cult);if(mm>=u.v)return 'v-verde';if(mm>=u.a)return 'v-amarillo';return 'v-rojo';}
 
 // weekly timeline: 15-may-2026 .. 30-dic-2026 (winter season, 32 weeks)
-function timeline(){const out=[];let d=new Date(2026,4,11);for(let i=0;i<33;i++){out.push(new Date(d));d=new Date(d.getTime()+7*86400000);}return out;}
+function timeline(){const out=[];let d=new Date(2026,4,11);for(let i=0;i<47;i++){out.push(new Date(d));d=new Date(d.getTime()+7*86400000);}return out;}
 const TL=timeline();
 
 function runLote(l,base,lluvia,extra){
@@ -393,7 +393,8 @@ document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
 });
 
 // ---------- RECOMENDADOR ----------
-function hoyWeekIdx(){const t=new Date(2026,6,13);let best=0;for(let i=0;i<TL.length;i++){if(TL[i]<=t)best=i;}return best;}
+function hoyWeekIdx(){const t=new Date();t.setHours(0,0,0,0);let best=0;for(let i=0;i<TL.length;i++){if(TL[i]<=t)best=i;}return best;}
+function proxLunesIdx(){const t=new Date();t.setHours(0,0,0,0);const add=((8-t.getDay())%7)||7;const tgt=new Date(t.getTime()+add*86400000);let best=hoyWeekIdx();for(let i=0;i<TL.length;i++){if(TL[i].getTime()<=tgt.getTime())best=i;}return best;}
 function drawReco(){
  const hoy=document.getElementById('rchoy');
  if(!hoy.dataset.init){
@@ -894,7 +895,7 @@ function drawCarga(){
  if(!rl.dataset.init){
    const _todos=[...DATA.lotes.map(l=>({lote:l.lote,txt:l.lote+' · '+l.cult})),...(DATA.barbecho||[]).map(x=>({lote:x.lote,txt:x.lote+' · Barbecho'}))].sort((a,b)=>a.lote>b.lote?1:a.lote<b.lote?-1:0);
    _todos.forEach(o=>rl.innerHTML+=`<option value="${o.lote}">${o.txt}</option>`);
-   TL.forEach((d,i)=>document.getElementById('rsem').innerHTML+=`<option value="${i}">S${i+1} · ${fmtDate(d)}</option>`);
+   {const _floor=hoyWeekIdx();TL.forEach((d,i)=>{if(i<_floor)return;document.getElementById('rsem').innerHTML+=`<option value="${i}">S${i+1} · ${fmtDate(d)}</option>`;});}
    Object.keys(DATA.sim).filter(e=>e!=='Q1').sort().forEach(e=>document.getElementById('requipo').innerHTML+=`<option>${e}</option>`);
    rl.addEventListener('change',cargaSync);
    document.getElementById('requipo').addEventListener('change',cargaMm);
@@ -911,6 +912,7 @@ function drawCarga(){
    rl.dataset.init=1;
  }
  cargaSync();renderRiegos();renderComentarios();loadComentarios().then(renderComentarios);
+ {const pl=proxLunesIdx(),rs=document.getElementById('rsem');if(rs){const has=[...rs.options].some(o=>+o.value===pl);rs.value=has?pl:(rs.options[0]?rs.options[0].value:0);}}
 }
 function cargaSync(){ // al elegir lote, sugiere equipo
  const lote=document.getElementById('rlote').value;
@@ -938,6 +940,7 @@ async function addRiego(){
  const mm=mmDe(eq,pct);
  if(mm==null){alert('Ese equipo no tiene mm para ese %');return;}
  await addRiegoRow({lote,wk,equipo:eq,pct,mm,cumpl:0,autor});
+ if(ONLINE){try{await loadRiegos();}catch(e){}}
  renderRiegos();renderMotor();
 }
 async function updateCumpl(i,val){
