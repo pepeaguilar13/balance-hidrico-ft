@@ -59,7 +59,7 @@ small.dim{color:var(--muted)}
 </head>
 <body>
 <header>
- <h1>Balance Hídrico FT 2627 <span class="pill">v77 · nube · aspersión</span></h1>
+ <h1>Balance Hídrico FT 2627 <span class="pill">v78 · nube · aspersión</span></h1>
  <div class="sub">Motor automatizado: Kc por cultivo × semanas desde siembra · ETo histórica por fecha · umbrales de riego. Prototipo sobre siembra real 26/27.</div>
  <div id="connbadge" class="mono" style="font-size:12px;margin-top:4px">● iniciando…</div>
   <div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1082,7 +1082,7 @@ async function ordenarRiego(){
 window.ordenarRiego=ordenarRiego;
 /* ===== LLUVIA: carga por seccion / pluviometro ===== */
 let LLUVIAS=[], LLU_IDX={};
-const PLUVIO_AREA={}; // area de influencia por pluviometro {nombre:[lotes]} — se completa con el mapa de Pepe
+const PLUVIO_AREA={"A06":["E07a","E07b","A01","A04","A05","A02","A03","A08","A09","A06","A07","E04","E05","E02","E08","E06"],"A15":["A11","A12","A10","A15","A16","A13","A14","A17"],"B17":["I12","I13","B15","C02o","B21","B22","B18","B19","B16","B17"],"B27":["C02e","B25","B26","B24","B30","B29","B27","B28"],"D04":["D02","D05","D06","D03","D04","D09","D07","C06","C04","C03e","D01b","C03o","D03sec","C04sec"],"F12":["I03a","I04","F10","F11","F03","F07","F08","F06","F15","F12","F13"],"G01":["G01","G04","F05b","F05a","F01","Vicente"],"G02":["G08","G09","G02","G03","G06","G07","G05"],"H07":["H03o","H03e","H09","H07","H02","H05","G10","H10a","G11","H01o","H01e"],"I06":["I02b","I02a","I03b","I09","I06","I07","I01","I11","I10","H08","H06","H04","I08s","F14"],"J01a":["J01a","J02a","H11","H14","H15","H14Sec"],"J01c":["J01d","J01b","J01c","J02c","J02d","J02b","Jsec"],"L02b":["L01b","L01c","L01a","L02e","L02c","L02d","L02a","L02b","L03a","L03d","L03e","L03b","L03c"],"M01a":["D13","D15","M01a","M01b","M02a","M02b","D16o"],"M01c":["Msec","O14","M01c","M01d","M02d","M02e","M02c","D16e","Osec sur"],"P31":["P21","P22","P32","P31","P41","P42","P52","P51"],"P34":["P24","P34","P44","P54"],"Q31":["Q11","Q12","Q22","Q21","Q31","Q32","Q42","Q41","Q51","Q52"],"Q34":["Q15","Q14","Q24","Q25","Q34","Q35","Q36","Q45","Q46","NNe","Q55","Q56","Qsec","Qsec sur"],"R22":["R21","R22","R23","R32","R33","R31","Col01","Col02","Col03","Col04","R11","R12","R13"],"R25":["R25","R26","R24","R36","R37","R34","R35","Rsec","Col00","R16","R17","R14","R15","R27"],"C07":["D10","D11","D08","D14","C10","C08","C09","B32","B31","C05e","C07o","C07e"],"Desvio":["P16","P15","Psec sur","P25","P26","P35","P36","P45","P46","P55","Nsec","Nc","Na","Nb"],"Imetos B":["B11s","B11n","I05","B14","B12","B13","B07","B08","B05","B06","B07sec","B09n","B09c","A18","B09s"],"IRI":["Iri01","Iri02","Iri03","Iri04n","Iri04s","Iri05n","Iri05s","Iri06"],"K":["L01d","L01e","D01a","D01sec","Kb","Kc","Ksec"],"N":["Q16","Q26","NNa","NNb","NNc","NNd","P56","NNsec","Nd"],"P":["P23","P33","P43","P53"],"Q.centro":["Q13","Q23","Q33","Q44","Q43","Q53","Q54"],"Ocentro":["D12","P13","P14","O13","O24","O23"],"Onorte":["P12","P11","O11","O12","O22","O21","P1"],"J sec":["H18","H13","H16","H17","H10b","H18sec","H03sec"],"Porteria":["Lsec","Ka"]}; // area de influencia por pluviometro (lote->mas cercano, Thiessen)
 function allLotes(){return DATA._ver||DATA.lotes;}
 function allGeo(){return DATA._verGeo||DATA.geo;}
 function seccionLote(lo){const m=String(lo).match(/^[A-Za-z]/);return m?m[0].toUpperCase():'';}
@@ -1142,7 +1142,8 @@ function renderLluvias(){
 let lluMapObj=null,lluLayer=null;
 function lluColor(mm){if(mm<=0)return '#f2efe6';const st=[[5,'#dbeaf5'],[20,'#aed0ea'],[40,'#6bb0db'],[80,'#3b86c4'],[120,'#275fa0']];for(const [lim,c] of st){if(mm<=lim)return c;}return '#17407a';}
 function fLluStyle(f){return {color:'#7a756a',weight:.6,fillOpacity:.85,fillColor:lluColor(accLluvia(f.properties.lote))};}
-function fLluFeat(f,ly){ly.on('click',()=>{const lo=f.properties.lote;ly.bindPopup(`<b>${lo}</b><br>Lluvia acumulada: <b>${Math.round(accLluvia(lo))} mm</b>`).openPopup();});}
+function gaugeOf(lo){for(const g in PLUVIO_AREA){if(PLUVIO_AREA[g].indexOf(lo)>=0)return g;}return null;}
+function fLluFeat(f,ly){ly.on('click',()=>{const lo=f.properties.lote;const g=gaugeOf(lo);ly.bindPopup(`<b>${lo}</b><br>Lluvia acumulada: <b>${Math.round(accLluvia(lo))} mm</b>${g?'<br>Pluviómetro: <b>'+g+'</b>':''}`).openPopup();});}
 function refreshLluMap(){if(!lluLayer)return;lluLayer.eachLayer(ly=>{ly.setStyle({fillColor:lluColor(accLluvia(ly.feature.properties.lote)),fillOpacity:.85,color:'#7a756a',weight:.6});});}
 function drawLluviaMap(){
  const cont=document.getElementById('llmap');if(!cont||!window.L)return;
@@ -1154,12 +1155,13 @@ function drawLluviaMap(){
    setTimeout(()=>lluMapObj.invalidateSize(),200);
  }else{refreshLluMap();setTimeout(()=>lluMapObj.invalidateSize(),120);}
 }
-function llModoUI(){const m=(document.querySelector('input[name="llmodo"]:checked')||{}).value;const isP=m==='pluviometro';const sec=document.getElementById('llsecwrap'),plu=document.getElementById('llpluviowrap'),note=document.getElementById('llpluvionote');if(sec)sec.style.display=isP?'none':'';if(plu)plu.style.display=isP?'':'none';if(note)note.style.display=isP?'':'none';}
+function llModoUI(){const m=(document.querySelector('input[name="llmodo"]:checked')||{}).value;const isP=m==='pluviometro';const sec=document.getElementById('llsecwrap'),plu=document.getElementById('llpluviowrap'),note=document.getElementById('llpluvionote');if(sec)sec.style.display=isP?'none':'';if(plu)plu.style.display=isP?'':'none';const hasG=Object.keys(PLUVIO_AREA).length;if(note){note.style.display=isP?'':'none';note.innerHTML=hasG?'Área de influencia: cada lote toma el pluviómetro más cercano (en el mapa, tocá un lote y te dice cuál). Si alguno quedó mal ubicado, avisame y lo corrijo.':'La carga por pluviómetro está lista, pero falta ubicar los pluviómetros.';note.style.background=hasG?'#eef3ea':'#fff6e6';note.style.borderColor=hasG?'#cfe0c4':'#f0d9a8';note.style.color=hasG?'#4a5a3e':'#9a6a2f';}}
 window.llModoUI=llModoUI;
 function drawLluvias(){
  const dia=document.getElementById('lldia');if(dia && !dia.value){dia.value=new Date().toISOString().slice(0,10);}
  const ss=document.getElementById('llsec');if(ss && !ss.dataset.init){ss.innerHTML='<option value="">—</option>'+seccionesLluvia().map(s=>`<option value="${s}">Sección ${s}</option>`).join('');ss.dataset.init=1;}
  const ab=document.getElementById('lladd');if(ab && !ab.dataset.init){ab.addEventListener('click',addLluvia);ab.dataset.init=1;}
+ const pp=document.getElementById('llpluvio');if(pp && !pp.dataset.init){const gs=Object.keys(PLUVIO_AREA).sort((a,b)=>a.localeCompare(b,'es'));pp.innerHTML=gs.length?('<option value="">—</option>'+gs.map(g=>`<option value="${g}">${g}</option>`).join('')):'<option value="">(pendiente)</option>';pp.dataset.init=1;}
  llModoUI();renderLluvias();drawLluviaMap();
 }
 let COMENTS=[];
