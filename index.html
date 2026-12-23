@@ -59,7 +59,7 @@ small.dim{color:var(--muted)}
 </head>
 <body>
 <header>
- <h1>Balance Hídrico FT 2627 <span class="pill">v79 · nube · aspersión</span></h1>
+ <h1>Balance Hídrico FT 2627 <span class="pill">v80 · nube · aspersión</span></h1>
  <div class="sub">Motor automatizado: Kc por cultivo × semanas desde siembra · ETo histórica por fecha · umbrales de riego. Prototipo sobre siembra real 26/27.</div>
  <div id="connbadge" class="mono" style="font-size:12px;margin-top:4px">● iniciando…</div>
   <div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -268,7 +268,7 @@ small.dim{color:var(--muted)}
  </div>
  <div class="card">
   <h3 style="margin:0 0 6px">Lluvia acumulada por lote</h3>
-  <div class="note" style="margin-bottom:8px">Azul más oscuro = más lluvia acumulada. Tocá un lote para ver el total. Referencia: <span style="background:#f2efe6;padding:1px 7px;border-radius:3px">0</span> <span style="background:#dbeaf5;padding:1px 7px;border-radius:3px">5</span> <span style="background:#aed0ea;padding:1px 7px;border-radius:3px">20</span> <span style="background:#6bb0db;padding:1px 7px;border-radius:3px;color:#fff">40</span> <span style="background:#3b86c4;padding:1px 7px;border-radius:3px;color:#fff">80</span> <span style="background:#275fa0;padding:1px 7px;border-radius:3px;color:#fff">120</span> <span style="background:#17407a;padding:1px 7px;border-radius:3px;color:#fff">+</span> mm</div>
+  <div class="note" style="margin-bottom:8px">Verde = más lluvia acumulada, rojo = menos. Tocá un lote para ver el total. Referencia: <span style="background:#f2efe6;padding:1px 7px;border-radius:3px">0</span> <span style="background:#d73027;padding:1px 7px;border-radius:3px;color:#fff">5</span> <span style="background:#fc8d59;padding:1px 7px;border-radius:3px">20</span> <span style="background:#fee08b;padding:1px 7px;border-radius:3px">40</span> <span style="background:#d9ef8b;padding:1px 7px;border-radius:3px">80</span> <span style="background:#91cf60;padding:1px 7px;border-radius:3px">120</span> <span style="background:#1a9850;padding:1px 7px;border-radius:3px;color:#fff">+</span> mm</div>
   <div id="llmap" style="height:430px;border-radius:10px;overflow:hidden;border:1px solid var(--line)"></div>
  </div>
  <div class="card">
@@ -1141,7 +1141,7 @@ function renderLluvias(){
      return `<tr style="border-top:1px solid var(--line)"><td style="padding:5px 6px">${fmtDate(new Date(r.fecha+'T00:00:00'))}</td><td class="mono"><b>${(+r.mm).toFixed(0)}</b></td><td>${donde}</td><td>${esc(r.autor)||'—'}</td><td><button onclick="delLluvia('${r.id}')" title="Borrar" style="border:none;background:none;color:var(--rojo);cursor:pointer;font-size:15px">×</button></td></tr>`;}).join('')+'</tbody></table>';
 }
 let lluMapObj=null,lluLayer=null;
-function lluColor(mm){if(mm<=0)return '#f2efe6';const st=[[5,'#dbeaf5'],[20,'#aed0ea'],[40,'#6bb0db'],[80,'#3b86c4'],[120,'#275fa0']];for(const [lim,c] of st){if(mm<=lim)return c;}return '#17407a';}
+function lluColor(mm){if(mm<=0)return '#f2efe6';const st=[[5,'#d73027'],[20,'#fc8d59'],[40,'#fee08b'],[80,'#d9ef8b'],[120,'#91cf60']];for(const [lim,c] of st){if(mm<=lim)return c;}return '#1a9850';}
 function fLluStyle(f){return {color:'#7a756a',weight:.6,fillOpacity:.85,fillColor:lluColor(accLluvia(f.properties.lote))};}
 function gaugeOf(lo){for(const g in PLUVIO_AREA){if(PLUVIO_AREA[g].indexOf(lo)>=0)return g;}return null;}
 function fLluFeat(f,ly){ly.on('click',()=>{const lo=f.properties.lote;const g=gaugeOf(lo);ly.bindPopup(`<b>${lo}</b><br>Lluvia acumulada: <b>${Math.round(accLluvia(lo))} mm</b>${g?'<br>Pluviómetro: <b>'+g+'</b>':''}`).openPopup();});}
