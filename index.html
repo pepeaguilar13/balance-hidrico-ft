@@ -59,7 +59,7 @@ small.dim{color:var(--muted)}
 </head>
 <body>
 <header>
- <h1>Balance Hídrico FT 2627 <span class="pill">v81 · nube · aspersión</span></h1>
+ <h1>Balance Hídrico FT 2627 <span class="pill">v82 · nube · aspersión</span></h1>
  <div class="sub">Motor automatizado: Kc por cultivo × semanas desde siembra · ETo histórica por fecha · umbrales de riego. Prototipo sobre siembra real 26/27.</div>
  <div id="connbadge" class="mono" style="font-size:12px;margin-top:4px">● iniciando…</div>
   <div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -268,13 +268,18 @@ small.dim{color:var(--muted)}
  </div>
  <div class="card">
   <h3 style="margin:0 0 6px">Lluvia acumulada por lote</h3>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0 0 10px">
-   <div class="ctl"><label>Desde</label><input type="date" id="lldesde" min="2026-11-01" onchange="aplicarRangoLlu()"></div>
-   <div class="ctl"><label>Hasta</label><input type="date" id="llhasta" min="2026-11-01" onchange="aplicarRangoLlu()"></div>
-   <button type="button" onclick="rangoLluPreset(7)" style="padding:7px 12px;background:#fff;border:1px solid var(--line);border-radius:7px;font-family:'Geist';cursor:pointer">Últimos 7 días</button>
-   <button type="button" onclick="rangoLluPreset(30)" style="padding:7px 12px;background:#fff;border:1px solid var(--line);border-radius:7px;font-family:'Geist';cursor:pointer">Últimos 30</button>
-   <button type="button" onclick="rangoLluTodo()" style="padding:7px 12px;background:var(--olive);color:#fff;border:none;border-radius:7px;font-family:'Geist';font-weight:600;cursor:pointer">Todo</button>
-   <span id="llrangoinfo" style="font-size:12px;color:var(--muted);padding-bottom:7px">Mostrando todo lo cargado</span>
+  <div style="margin:0 0 10px">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+    <span id="llrangoinfo" style="font-size:14px;font-weight:600;color:var(--ink)">Mostrando todo lo cargado</span>
+    <span style="display:inline-flex;gap:8px">
+     <button type="button" onclick="rangoLluPreset(7)" style="padding:6px 11px;background:#fff;border:1px solid var(--line);border-radius:7px;font-family:'Geist';font-size:12px;cursor:pointer">7 días</button>
+     <button type="button" onclick="rangoLluPreset(30)" style="padding:6px 11px;background:#fff;border:1px solid var(--line);border-radius:7px;font-family:'Geist';font-size:12px;cursor:pointer">30 días</button>
+     <button type="button" onclick="rangoLluTodo()" style="padding:6px 11px;background:var(--olive);color:#fff;border:none;border-radius:7px;font-family:'Geist';font-weight:600;font-size:12px;cursor:pointer">Todo</button>
+    </span>
+   </div>
+   <div class="note" style="margin:0 0 4px">Arrastrá los corchetes para elegir el período. El mapa se actualiza con lo llovido en ese rango.</div>
+   <div id="llbrush" style="position:relative;height:64px;user-select:none;touch-action:none;background:#f7f6f1;border:1px solid var(--line);border-radius:8px"></div>
+   <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:3px"><span id="llbD0"></span><span id="llbD1"></span></div>
   </div>
   <div class="note" style="margin-bottom:8px">El mapa muestra lo llovido en el rango elegido. Verde = más, rojo = menos. Tocá un lote para ver el total. Referencia: <span style="background:#f2efe6;padding:1px 7px;border-radius:3px">0</span> <span style="background:#d73027;padding:1px 7px;border-radius:3px;color:#fff">5</span> <span style="background:#fc8d59;padding:1px 7px;border-radius:3px">20</span> <span style="background:#fee08b;padding:1px 7px;border-radius:3px">40</span> <span style="background:#d9ef8b;padding:1px 7px;border-radius:3px">80</span> <span style="background:#91cf60;padding:1px 7px;border-radius:3px">120</span> <span style="background:#1a9850;padding:1px 7px;border-radius:3px;color:#fff">+</span> mm</div>
   <div id="llmap" style="height:430px;border-radius:10px;overflow:hidden;border:1px solid var(--line)"></div>
@@ -1126,27 +1131,63 @@ function lluviaAt(lote,wk){const m=LLU_IDX[lote];return (m&&m[wk]!=null)?m[wk]:n
 function accLluvia(lote){const m=LLU_IDX[lote];if(!m)return 0;let s=0;for(const k in m)s+=m[k];return s;}
 function accLluviaMap(lote){return LLU_MAP_IDX[lote]||0;}
 function fmtDiaLocal(x){return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;}
-function aplicarRangoLlu(){
- const d=(document.getElementById('lldesde')||{}).value||null;
- const h=(document.getElementById('llhasta')||{}).value||null;
- LLU_FDESDE=d; LLU_FHASTA=h;
- rebuildLluMapIdx(); refreshLluMap(); updLluRangoInfo();
+function parseDiaLocal(s){return new Date(s+'T00:00:00');}
+function lluDomain(){
+ const D0=new Date('2026-11-01T00:00:00');
+ let end=new Date();end.setHours(0,0,0,0);
+ for(const r of LLUVIAS){if(r&&r.fecha){const d=parseDiaLocal(r.fecha);if(d>end)end=d;}}
+ if(end<=D0){end=new Date(D0);end.setDate(end.getDate()+1);}
+ return [D0,end];
 }
-function rangoLluTodo(){const d=document.getElementById('lldesde'),h=document.getElementById('llhasta');if(d)d.value='';if(h)h.value='';aplicarRangoLlu();}
+function curWS(){const [D0]=lluDomain();return LLU_FDESDE?parseDiaLocal(LLU_FDESDE):D0;}
+function curWE(){const [,D1]=lluDomain();return LLU_FHASTA?parseDiaLocal(LLU_FHASTA):D1;}
+function rangoLluTodo(){LLU_FDESDE=null;LLU_FHASTA=null;rebuildLluMapIdx();refreshLluMap();updLluRangoInfo();drawLluBrush();}
 function rangoLluPreset(dias){
- const hoy=new Date();hoy.setHours(0,0,0,0);
- const desde=new Date(hoy);desde.setDate(desde.getDate()-(dias-1));
- const d=document.getElementById('lldesde'),h=document.getElementById('llhasta');
- if(d)d.value=fmtDiaLocal(desde); if(h)h.value=fmtDiaLocal(hoy);
- aplicarRangoLlu();
+ const [D0,D1]=lluDomain();
+ let desde=new Date(D1);desde.setDate(desde.getDate()-(dias-1));if(desde<D0)desde=new Date(D0);
+ LLU_FDESDE=fmtDiaLocal(desde);LLU_FHASTA=fmtDiaLocal(D1);
+ rebuildLluMapIdx();refreshLluMap();updLluRangoInfo();drawLluBrush();
 }
 function updLluRangoInfo(){
  const el=document.getElementById('llrangoinfo');if(!el)return;
- if(!LLU_FDESDE&&!LLU_FHASTA){el.textContent='Mostrando todo lo cargado';return;}
- const d=LLU_FDESDE||'inicio', h=LLU_FHASTA||'hoy';
- let dias='';
- if(LLU_FDESDE&&LLU_FHASTA){const n=Math.round((new Date(LLU_FHASTA)-new Date(LLU_FDESDE))/86400000)+1;dias=' · '+n+' día'+(n===1?'':'s');}
- el.textContent=`Lluvia del ${d} al ${h}${dias}`;
+ const ws=curWS(), we=curWE();
+ const n=Math.max(1,Math.round((we-ws)/86400000)+1);
+ const f=d=>`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+ el.textContent=`${f(ws)} → ${f(we)} · ${n} día${n===1?'':'s'}`;
+}
+/* Brush arrastrable (estilo Kore) sobre una mini barra de mm/día */
+function drawLluBrush(){
+ const host=document.getElementById('llbrush');if(!host)return;
+ const [D0,D1]=lluDomain();
+ const W=Math.max(320,host.clientWidth||600), H=64, pad=12;
+ const span=Math.max(1,(D1-D0));
+ const x=d=>pad+((d-D0)/span)*(W-2*pad);
+ const dAt=px=>new Date(D0.getTime()+((px-pad)/(W-2*pad))*span);
+ const byDay={};for(const r of LLUVIAS){if(!r||r.cancelado||!r.fecha)continue;byDay[r.fecha]=(byDay[r.fecha]||0)+(+r.mm||0);}
+ const vals=Object.values(byDay);const maxmm=Math.max(1,...(vals.length?vals:[1]));
+ let bars='';for(const f in byDay){const bx=x(parseDiaLocal(f));const bh=(byDay[f]/maxmm)*(H-2*pad-4);bars+=`<rect x="${(bx-1.5).toFixed(1)}" y="${(H-pad-bh).toFixed(1)}" width="3" height="${Math.max(1,bh).toFixed(1)}" rx="1" fill="#9bbf8a"></rect>`;}
+ host.innerHTML=`<svg width="100%" height="${H}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="display:block;overflow:visible">
+   <rect x="${pad}" y="${H-pad}" width="${W-2*pad}" height="1" fill="#e3e0d8"></rect>
+   ${bars}
+   <rect id="llbLmask" x="0" y="0" width="0" height="${H}" fill="rgba(247,246,241,.78)"></rect>
+   <rect id="llbRmask" x="0" y="0" width="0" height="${H}" fill="rgba(247,246,241,.78)"></rect>
+   <rect id="llbWin" x="0" y="2" width="0" height="${H-4}" fill="rgba(107,142,35,.12)" stroke="#6b8e23" stroke-width="1.5" rx="4"></rect>
+   <rect id="llbHs" x="0" y="${H/2-13}" width="11" height="26" rx="3" fill="#6b8e23" style="cursor:ew-resize"></rect>
+   <rect id="llbHe" x="0" y="${H/2-13}" width="11" height="26" rx="3" fill="#6b8e23" style="cursor:ew-resize"></rect>
+ </svg>`;
+ const svg=host.querySelector('svg');
+ const win=svg.querySelector('#llbWin'),Lm=svg.querySelector('#llbLmask'),Rm=svg.querySelector('#llbRmask'),Hs=svg.querySelector('#llbHs'),He=svg.querySelector('#llbHe');
+ function place(){const xs=x(curWS()),xe=x(curWE());win.setAttribute('x',xs);win.setAttribute('width',Math.max(0,xe-xs));Lm.setAttribute('width',Math.max(0,xs));Rm.setAttribute('x',xe);Rm.setAttribute('width',Math.max(0,W-xe));Hs.setAttribute('x',xs-5.5);He.setAttribute('x',xe-5.5);}
+ place();
+ const e0=document.getElementById('llbD0'),e1=document.getElementById('llbD1');const lab=d=>`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;if(e0)e0.textContent=lab(D0);if(e1)e1.textContent=lab(D1);
+ let drag=null;
+ function clientToDate(ev){const rect=svg.getBoundingClientRect();let px=(ev.clientX-rect.left)/rect.width*W;px=Math.max(pad,Math.min(W-pad,px));const d=dAt(px);d.setHours(0,0,0,0);return d;}
+ [Hs,He].forEach(h=>h.addEventListener('pointerdown',ev=>{drag=(h===Hs?'s':'e');try{h.setPointerCapture(ev.pointerId);}catch(e){}ev.preventDefault();}));
+ svg.addEventListener('pointermove',ev=>{if(!drag)return;let d=clientToDate(ev);
+   if(drag==='s'){const we=curWE();if(d>we)d=we;LLU_FDESDE=fmtDiaLocal(d);}
+   else{const ws=curWS();if(d<ws)d=ws;LLU_FHASTA=fmtDiaLocal(d);}
+   place();rebuildLluMapIdx();refreshLluMap();updLluRangoInfo();});
+ ['pointerup','pointercancel','pointerleave'].forEach(e=>svg.addEventListener(e,()=>{drag=null;}));
 }
 function saveLluLocal(){try{localStorage.setItem('ft_lluvias_2627',JSON.stringify(LLUVIAS));}catch(e){}}
 async function loadLluvias(){
@@ -1208,7 +1249,7 @@ function drawLluvias(){
  const ss=document.getElementById('llsec');if(ss && !ss.dataset.init){ss.innerHTML='<option value="">—</option>'+seccionesLluvia().map(s=>`<option value="${s}">Sección ${s}</option>`).join('');ss.dataset.init=1;}
  const ab=document.getElementById('lladd');if(ab && !ab.dataset.init){ab.addEventListener('click',addLluvia);ab.dataset.init=1;}
  const pp=document.getElementById('llpluvio');if(pp && !pp.dataset.init){const gs=Object.keys(PLUVIO_AREA).sort((a,b)=>a.localeCompare(b,'es'));pp.innerHTML=gs.length?('<option value="">—</option>'+gs.map(g=>`<option value="${g}">${g}</option>`).join('')):'<option value="">(pendiente)</option>';pp.dataset.init=1;}
- llModoUI();renderLluvias();drawLluviaMap();updLluRangoInfo();
+ llModoUI();renderLluvias();drawLluviaMap();updLluRangoInfo();drawLluBrush();
 }
 let COMENTS=[];
 function saveComLocal(){try{localStorage.setItem('ft_coments_2627',JSON.stringify(COMENTS));}catch(e){}}
