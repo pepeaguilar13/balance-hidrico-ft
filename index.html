@@ -59,7 +59,7 @@ small.dim{color:var(--muted)}
 </head>
 <body>
 <header>
- <h1>Balance Hídrico FT 2627 <span class="pill">v76 · nube · aspersión</span></h1>
+ <h1>Balance Hídrico FT 2627 <span class="pill">v77 · nube · aspersión</span></h1>
  <div class="sub">Motor automatizado: Kc por cultivo × semanas desde siembra · ETo histórica por fecha · umbrales de riego. Prototipo sobre siembra real 26/27.</div>
  <div id="connbadge" class="mono" style="font-size:12px;margin-top:4px">● iniciando…</div>
   <div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1086,7 +1086,8 @@ const PLUVIO_AREA={}; // area de influencia por pluviometro {nombre:[lotes]} —
 function allLotes(){return DATA._ver||DATA.lotes;}
 function allGeo(){return DATA._verGeo||DATA.geo;}
 function seccionLote(lo){const m=String(lo).match(/^[A-Za-z]/);return m?m[0].toUpperCase():'';}
-function seccionesLluvia(){return [...new Set(allLotes().map(l=>seccionLote(l.lote)))].filter(Boolean).sort();}
+function rainLotes(){return (DATA.geoAll&&DATA.geoAll.features)?DATA.geoAll.features.map(f=>f.properties.lote):allLotes().map(l=>l.lote);}
+function seccionesLluvia(){return [...new Set(rainLotes().map(seccionLote))].filter(Boolean).sort();}
 function wkOfDate(s){if(!s)return -1;const d=new Date(s+'T00:00:00').getTime();let best=-1;for(let i=0;i<TL.length;i++){if(TL[i].getTime()<=d)best=i;}return best;}
 function rebuildLluIdx(){
  LLU_IDX={};
@@ -1095,7 +1096,7 @@ function rebuildLluIdx(){
    const wk=wkOfDate(r.fecha); if(wk<0)continue;
    let lotes=[];
    if(r.modo==='pluviometro'){lotes=PLUVIO_AREA[r.pluviometro]||[];}
-   else{const sc=String(r.seccion||'').toUpperCase();lotes=allLotes().filter(l=>seccionLote(l.lote)===sc).map(l=>l.lote);}
+   else{const sc=String(r.seccion||'').toUpperCase();lotes=rainLotes().filter(lo=>seccionLote(lo)===sc);}
    for(const lo of lotes){(LLU_IDX[lo]=LLU_IDX[lo]||{});LLU_IDX[lo][wk]=(LLU_IDX[lo][wk]||0)+(+r.mm||0);}
  }
 }
@@ -1148,7 +1149,7 @@ function drawLluviaMap(){
  if(!lluMapObj){
    lluMapObj=L.map('llmap',{zoomControl:true,attributionControl:false});
    L.tileLayer('https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png',{maxZoom:18,subdomains:'abc'}).addTo(lluMapObj);
-   lluLayer=L.geoJSON(allGeo(),{style:fLluStyle,onEachFeature:fLluFeat}).addTo(lluMapObj);
+   lluLayer=L.geoJSON(DATA.geoAll||allGeo(),{style:fLluStyle,onEachFeature:fLluFeat}).addTo(lluMapObj);
    try{lluMapObj.fitBounds(lluLayer.getBounds(),{padding:[12,12]});}catch(e){lluMapObj.setView([-25.0,-64.4],12);}
    setTimeout(()=>lluMapObj.invalidateSize(),200);
  }else{refreshLluMap();setTimeout(()=>lluMapObj.invalidateSize(),120);}
