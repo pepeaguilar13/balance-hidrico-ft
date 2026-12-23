@@ -59,7 +59,7 @@ small.dim{color:var(--muted)}
 </head>
 <body>
 <header>
- <h1>Balance Hídrico FT 2627 <span class="pill">v80 · nube · aspersión</span></h1>
+ <h1>Balance Hídrico FT 2627 <span class="pill">v81 · nube · aspersión</span></h1>
  <div class="sub">Motor automatizado: Kc por cultivo × semanas desde siembra · ETo histórica por fecha · umbrales de riego. Prototipo sobre siembra real 26/27.</div>
  <div id="connbadge" class="mono" style="font-size:12px;margin-top:4px">● iniciando…</div>
   <div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -268,7 +268,15 @@ small.dim{color:var(--muted)}
  </div>
  <div class="card">
   <h3 style="margin:0 0 6px">Lluvia acumulada por lote</h3>
-  <div class="note" style="margin-bottom:8px">Verde = más lluvia acumulada, rojo = menos. Tocá un lote para ver el total. Referencia: <span style="background:#f2efe6;padding:1px 7px;border-radius:3px">0</span> <span style="background:#d73027;padding:1px 7px;border-radius:3px;color:#fff">5</span> <span style="background:#fc8d59;padding:1px 7px;border-radius:3px">20</span> <span style="background:#fee08b;padding:1px 7px;border-radius:3px">40</span> <span style="background:#d9ef8b;padding:1px 7px;border-radius:3px">80</span> <span style="background:#91cf60;padding:1px 7px;border-radius:3px">120</span> <span style="background:#1a9850;padding:1px 7px;border-radius:3px;color:#fff">+</span> mm</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0 0 10px">
+   <div class="ctl"><label>Desde</label><input type="date" id="lldesde" min="2026-11-01" onchange="aplicarRangoLlu()"></div>
+   <div class="ctl"><label>Hasta</label><input type="date" id="llhasta" min="2026-11-01" onchange="aplicarRangoLlu()"></div>
+   <button type="button" onclick="rangoLluPreset(7)" style="padding:7px 12px;background:#fff;border:1px solid var(--line);border-radius:7px;font-family:'Geist';cursor:pointer">Últimos 7 días</button>
+   <button type="button" onclick="rangoLluPreset(30)" style="padding:7px 12px;background:#fff;border:1px solid var(--line);border-radius:7px;font-family:'Geist';cursor:pointer">Últimos 30</button>
+   <button type="button" onclick="rangoLluTodo()" style="padding:7px 12px;background:var(--olive);color:#fff;border:none;border-radius:7px;font-family:'Geist';font-weight:600;cursor:pointer">Todo</button>
+   <span id="llrangoinfo" style="font-size:12px;color:var(--muted);padding-bottom:7px">Mostrando todo lo cargado</span>
+  </div>
+  <div class="note" style="margin-bottom:8px">El mapa muestra lo llovido en el rango elegido. Verde = más, rojo = menos. Tocá un lote para ver el total. Referencia: <span style="background:#f2efe6;padding:1px 7px;border-radius:3px">0</span> <span style="background:#d73027;padding:1px 7px;border-radius:3px;color:#fff">5</span> <span style="background:#fc8d59;padding:1px 7px;border-radius:3px">20</span> <span style="background:#fee08b;padding:1px 7px;border-radius:3px">40</span> <span style="background:#d9ef8b;padding:1px 7px;border-radius:3px">80</span> <span style="background:#91cf60;padding:1px 7px;border-radius:3px">120</span> <span style="background:#1a9850;padding:1px 7px;border-radius:3px;color:#fff">+</span> mm</div>
   <div id="llmap" style="height:430px;border-radius:10px;overflow:hidden;border:1px solid var(--line)"></div>
  </div>
  <div class="card">
@@ -1081,7 +1089,7 @@ async function ordenarRiego(){
 }
 window.ordenarRiego=ordenarRiego;
 /* ===== LLUVIA: carga por seccion / pluviometro ===== */
-let LLUVIAS=[], LLU_IDX={};
+let LLUVIAS=[], LLU_IDX={}, LLU_MAP_IDX={}, LLU_FDESDE=null, LLU_FHASTA=null;
 const PLUVIO_AREA={"A06":["E07a","E07b","A01","A04","A05","A02","A03","A08","A09","A06","A07","E04","E05","E02","E08","E06"],"A15":["A11","A12","A10","A15","A16","A13","A14","A17"],"B17":["I12","I13","B15","C02o","B21","B22","B18","B19","B16","B17"],"B27":["C02e","B25","B26","B24","B30","B29","B27","B28"],"D04":["D02","D05","D06","D03","D04","D09","D07","C06","C04","C03e","D01b","C03o","D03sec","C04sec"],"F12":["I03a","I04","F10","F11","F03","F07","F08","F06","F15","F12","F13"],"G01":["G01","G04","F05b","F05a","F01","Vicente"],"G02":["G08","G09","G02","G03","G06","G07","G05"],"H07":["H03o","H03e","H09","H07","H02","H05","G10","H10a","G11","H01o","H01e"],"I06":["I02b","I02a","I03b","I09","I06","I07","I01","I11","I10","H08","H06","H04","I08s","F14"],"J01a":["J01a","J02a","H11","H14","H15","H14Sec"],"J01c":["J01d","J01b","J01c","J02c","J02d","J02b","Jsec"],"L02b":["L01b","L01c","L01a","L02e","L02c","L02d","L02a","L02b","L03a","L03d","L03e","L03b","L03c"],"M01a":["D13","D15","M01a","M01b","M02a","M02b","D16o"],"M01c":["Msec","O14","M01c","M01d","M02d","M02e","M02c","D16e","Osec sur"],"P31":["P21","P22","P32","P31","P41","P42","P52","P51"],"P34":["P24","P34","P44","P54"],"Q31":["Q11","Q12","Q22","Q21","Q31","Q32","Q42","Q41","Q51","Q52"],"Q34":["Q15","Q14","Q24","Q25","Q34","Q35","Q36","Q45","Q46","NNe","Q55","Q56","Qsec","Qsec sur"],"R22":["R21","R22","R23","R32","R33","R31","Col01","Col02","Col03","Col04","R11","R12","R13"],"R25":["R25","R26","R24","R36","R37","R34","R35","Rsec","Col00","R16","R17","R14","R15","R27"],"C07":["D10","D11","D08","D14","C10","C08","C09","B32","B31","C05e","C07o","C07e"],"Desvio":["P16","P15","Psec sur","P25","P26","P35","P36","P45","P46","P55","Nsec","Nc","Na","Nb"],"Imetos B":["B11s","B11n","I05","B14","B12","B13","B07","B08","B05","B06","B07sec","B09n","B09c","A18","B09s"],"IRI":["Iri01","Iri02","Iri03","Iri04n","Iri04s","Iri05n","Iri05s","Iri06"],"K":["L01d","L01e","D01a","D01sec","Kb","Kc","Ksec"],"N":["Q16","Q26","NNa","NNb","NNc","NNd","P56","NNsec","Nd"],"P":["P23","P33","P43","P53"],"Q.centro":["Q13","Q23","Q33","Q44","Q43","Q53","Q54"],"Ocentro":["D12","P13","P14","O13","O24","O23"],"Onorte":["P12","P11","O11","O12","O22","O21","P1"],"J sec":["H18","H13","H16","H17","H10b","H18sec","H03sec"],"Porteria":["Lsec","Ka"],"Andorrana":["SM03o","SM03e","SM03sec","SM02e","SM02o","SM01pas","SM01e","SM01o","J09","J10"]}; // area de influencia por pluviometro (lote->mas cercano, Thiessen)
 function allLotes(){return DATA._ver||DATA.lotes;}
 function allGeo(){return DATA._verGeo||DATA.geo;}
@@ -1090,19 +1098,56 @@ function seccionLote(lo){if(ANDO_LOTES.has(lo))return 'Andorrana';const m=String
 function rainLotes(){return (DATA.geoAll&&DATA.geoAll.features)?DATA.geoAll.features.map(f=>f.properties.lote):allLotes().map(l=>l.lote);}
 function seccionesLluvia(){return [...new Set(rainLotes().map(seccionLote))].filter(Boolean).sort();}
 function wkOfDate(s){if(!s)return -1;const d=new Date(s+'T00:00:00').getTime();let best=-1;for(let i=0;i<TL.length;i++){if(TL[i].getTime()<=d)best=i;}return best;}
+function lotesDeRegistro(r){
+  if(r.modo==='pluviometro')return PLUVIO_AREA[r.pluviometro]||[];
+  const sc=String(r.seccion||'').toUpperCase();
+  return rainLotes().filter(lo=>seccionLote(lo).toUpperCase()===sc);
+}
 function rebuildLluIdx(){
  LLU_IDX={};
  for(const r of LLUVIAS){
    if(r.cancelado)continue;
    const wk=wkOfDate(r.fecha); if(wk<0)continue;
-   let lotes=[];
-   if(r.modo==='pluviometro'){lotes=PLUVIO_AREA[r.pluviometro]||[];}
-   else{const sc=String(r.seccion||'').toUpperCase();lotes=rainLotes().filter(lo=>seccionLote(lo).toUpperCase()===sc);}
-   for(const lo of lotes){(LLU_IDX[lo]=LLU_IDX[lo]||{});LLU_IDX[lo][wk]=(LLU_IDX[lo][wk]||0)+(+r.mm||0);}
+   for(const lo of lotesDeRegistro(r)){(LLU_IDX[lo]=LLU_IDX[lo]||{});LLU_IDX[lo][wk]=(LLU_IDX[lo][wk]||0)+(+r.mm||0);}
+ }
+ rebuildLluMapIdx();
+}
+/* Indice aparte para el MAPA: respeta el rango de fechas elegido. No toca el balance (que usa lluviaAt). */
+function rebuildLluMapIdx(){
+ LLU_MAP_IDX={};
+ for(const r of LLUVIAS){
+   if(r.cancelado)continue;
+   if(LLU_FDESDE && r.fecha<LLU_FDESDE)continue;
+   if(LLU_FHASTA && r.fecha>LLU_FHASTA)continue;
+   for(const lo of lotesDeRegistro(r)){LLU_MAP_IDX[lo]=(LLU_MAP_IDX[lo]||0)+(+r.mm||0);}
  }
 }
 function lluviaAt(lote,wk){const m=LLU_IDX[lote];return (m&&m[wk]!=null)?m[wk]:null;}
 function accLluvia(lote){const m=LLU_IDX[lote];if(!m)return 0;let s=0;for(const k in m)s+=m[k];return s;}
+function accLluviaMap(lote){return LLU_MAP_IDX[lote]||0;}
+function fmtDiaLocal(x){return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;}
+function aplicarRangoLlu(){
+ const d=(document.getElementById('lldesde')||{}).value||null;
+ const h=(document.getElementById('llhasta')||{}).value||null;
+ LLU_FDESDE=d; LLU_FHASTA=h;
+ rebuildLluMapIdx(); refreshLluMap(); updLluRangoInfo();
+}
+function rangoLluTodo(){const d=document.getElementById('lldesde'),h=document.getElementById('llhasta');if(d)d.value='';if(h)h.value='';aplicarRangoLlu();}
+function rangoLluPreset(dias){
+ const hoy=new Date();hoy.setHours(0,0,0,0);
+ const desde=new Date(hoy);desde.setDate(desde.getDate()-(dias-1));
+ const d=document.getElementById('lldesde'),h=document.getElementById('llhasta');
+ if(d)d.value=fmtDiaLocal(desde); if(h)h.value=fmtDiaLocal(hoy);
+ aplicarRangoLlu();
+}
+function updLluRangoInfo(){
+ const el=document.getElementById('llrangoinfo');if(!el)return;
+ if(!LLU_FDESDE&&!LLU_FHASTA){el.textContent='Mostrando todo lo cargado';return;}
+ const d=LLU_FDESDE||'inicio', h=LLU_FHASTA||'hoy';
+ let dias='';
+ if(LLU_FDESDE&&LLU_FHASTA){const n=Math.round((new Date(LLU_FHASTA)-new Date(LLU_FDESDE))/86400000)+1;dias=' · '+n+' día'+(n===1?'':'s');}
+ el.textContent=`Lluvia del ${d} al ${h}${dias}`;
+}
 function saveLluLocal(){try{localStorage.setItem('ft_lluvias_2627',JSON.stringify(LLUVIAS));}catch(e){}}
 async function loadLluvias(){
  if(ONLINE){try{let out=[],desde=0;const paso=1000;while(true){const {data,error}=await supa.from('lluvias').select('*').order('fecha',{ascending:false}).range(desde,desde+paso-1);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<paso)break;desde+=paso;}LLUVIAS=out;}catch(e){LLUVIAS=[];}}
@@ -1142,10 +1187,10 @@ function renderLluvias(){
 }
 let lluMapObj=null,lluLayer=null;
 function lluColor(mm){if(mm<=0)return '#f2efe6';const st=[[5,'#d73027'],[20,'#fc8d59'],[40,'#fee08b'],[80,'#d9ef8b'],[120,'#91cf60']];for(const [lim,c] of st){if(mm<=lim)return c;}return '#1a9850';}
-function fLluStyle(f){return {color:'#7a756a',weight:.6,fillOpacity:.85,fillColor:lluColor(accLluvia(f.properties.lote))};}
+function fLluStyle(f){return {color:'#7a756a',weight:.6,fillOpacity:.85,fillColor:lluColor(accLluviaMap(f.properties.lote))};}
 function gaugeOf(lo){for(const g in PLUVIO_AREA){if(PLUVIO_AREA[g].indexOf(lo)>=0)return g;}return null;}
-function fLluFeat(f,ly){ly.on('click',()=>{const lo=f.properties.lote;const g=gaugeOf(lo);ly.bindPopup(`<b>${lo}</b><br>Lluvia acumulada: <b>${Math.round(accLluvia(lo))} mm</b>${g?'<br>Pluviómetro: <b>'+g+'</b>':''}`).openPopup();});}
-function refreshLluMap(){if(!lluLayer)return;lluLayer.eachLayer(ly=>{ly.setStyle({fillColor:lluColor(accLluvia(ly.feature.properties.lote)),fillOpacity:.85,color:'#7a756a',weight:.6});});}
+function fLluFeat(f,ly){ly.on('click',()=>{const lo=f.properties.lote;const g=gaugeOf(lo);ly.bindPopup(`<b>${lo}</b><br>Lluvia en el rango: <b>${Math.round(accLluviaMap(lo))} mm</b>${g?'<br>Pluviómetro: <b>'+g+'</b>':''}`).openPopup();});}
+function refreshLluMap(){if(!lluLayer)return;lluLayer.eachLayer(ly=>{ly.setStyle({fillColor:lluColor(accLluviaMap(ly.feature.properties.lote)),fillOpacity:.85,color:'#7a756a',weight:.6});});}
 function drawLluviaMap(){
  const cont=document.getElementById('llmap');if(!cont||!window.L)return;
  if(!lluMapObj){
@@ -1163,7 +1208,7 @@ function drawLluvias(){
  const ss=document.getElementById('llsec');if(ss && !ss.dataset.init){ss.innerHTML='<option value="">—</option>'+seccionesLluvia().map(s=>`<option value="${s}">Sección ${s}</option>`).join('');ss.dataset.init=1;}
  const ab=document.getElementById('lladd');if(ab && !ab.dataset.init){ab.addEventListener('click',addLluvia);ab.dataset.init=1;}
  const pp=document.getElementById('llpluvio');if(pp && !pp.dataset.init){const gs=Object.keys(PLUVIO_AREA).sort((a,b)=>a.localeCompare(b,'es'));pp.innerHTML=gs.length?('<option value="">—</option>'+gs.map(g=>`<option value="${g}">${g}</option>`).join('')):'<option value="">(pendiente)</option>';pp.dataset.init=1;}
- llModoUI();renderLluvias();drawLluviaMap();
+ llModoUI();renderLluvias();drawLluviaMap();updLluRangoInfo();
 }
 let COMENTS=[];
 function saveComLocal(){try{localStorage.setItem('ft_coments_2627',JSON.stringify(COMENTS));}catch(e){}}
